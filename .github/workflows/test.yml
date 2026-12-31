@@ -1,0 +1,38 @@
+name: Test
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NG_CLI_ANALYTICS: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Test and build with Angular 21
+        run: |
+          npm ci
+          npm test
+          npm run build
+          npm pack ./dist --pack-destination "$RUNNER_TEMP"
+      # The published package is built with 21, so the same tests have to pass when an Angular 22 app installs it.
+      - name: Test the package in an Angular 22 app
+        run: |
+          cd "$RUNNER_TEMP"
+          npx --yes @angular/cli@22 new app --defaults --skip-git --package-manager npm
+          cd app
+          npm install ../angular2-rest-*.tgz
+          cp "$GITHUB_WORKSPACE/lib/rest-client.spec.ts" src/app/
+          npx ng test --watch=false
