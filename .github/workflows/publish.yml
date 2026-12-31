@@ -23,4 +23,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - run: npm publish ./dist --access public --tag ${{ github.event.release.prerelease && 'next' || 'latest' }}
+      - name: Publish the version in lib/package.json, which has to match the release tag
+        run: |
+          version=$(node -p "require('./dist/package.json').version")
+          test "v$version" = "$GITHUB_REF_NAME"
+          case $version in *-*) tag=next ;; *) tag=latest ;; esac
+          npm publish ./dist --tag "$tag"

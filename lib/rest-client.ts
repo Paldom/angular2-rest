@@ -78,6 +78,7 @@ function verb(method: string) {
             if (value == null || ['', '.', '..'].includes(String(value))) {
               throw new Error(`${String(name)}: invalid path value for "${key}"`);
             }
+            if (!path.includes(`{${key}}`)) throw new Error(`${String(name)}: no {${key}} in "${url}"`);
             path = path.replaceAll(`{${key}}`, encodeURIComponent(String(value)));
           } else if (kind === 'header') {
             if (value != null) headers = headers.set(key, String(value));

@@ -2,7 +2,7 @@ import { HttpInterceptorFn, provideHttpClient, withInterceptors } from '@angular
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Injectable, inject, InjectionToken } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { delay, Observable, of, switchMap } from 'rxjs';
+import { from, Observable, switchMap } from 'rxjs';
 import { BaseUrl, Body, DELETE, GET, Header, Path, POST, Query, request, RestClient } from 'angular2-rest';
 
 interface Todo {
@@ -29,6 +29,9 @@ class Todos extends RestClient {
     return request();
   }
   @GET('') root(): Observable<unknown> {
+    return request();
+  }
+  @GET('todo/{id}') noPath(): Observable<unknown> {
     return request();
   }
   @GET('todo/{wrong}') typo(@Path('id') _id: number): Observable<unknown> {
@@ -63,10 +66,7 @@ class Runtime extends RestClient {
   }
 }
 const asyncAuth: HttpInterceptorFn = (req, next) =>
-  of('t0k').pipe(
-    delay(1),
-    switchMap((t) => next(req.clone({ setHeaders: { Authorization: t } }))),
-  );
+  from(Promise.resolve('t0k')).pipe(switchMap((t) => next(req.clone({ setHeaders: { Authorization: t } }))));
 
 describe('RestClient', () => {
   let http: HttpTestingController;
@@ -128,7 +128,8 @@ describe('RestClient', () => {
     setup();
     const t = TestBed.inject(Todos);
     for (const bad of ['..', '.', '']) expect(() => t.byId(bad)).toThrow(/id/);
-    expect(() => t.typo(1)).toThrow(/wrong/);
+    expect(() => t.typo(1)).toThrow(/no {id}/);
+    expect(() => t.noPath()).toThrow(/without a matching @Path/);
   });
   it('adds no slash for an empty path', () => {
     setup();
@@ -170,7 +171,7 @@ describe('RestClient', () => {
   it('works with an async interceptor (issue 6)', async () => {
     setup(asyncAuth);
     TestBed.inject(Todos).byId(1).subscribe();
-    await new Promise((r) => setTimeout(r, 10));
+    await Promise.resolve();
     expect(http.expectOne('/api/todo/1').request.headers.get('Authorization')).toBe('t0k');
   });
 });

@@ -24,7 +24,7 @@ private readonly todos = inject(TodoClient);
 this.todos.byId(1).subscribe((todo) => console.log(todo));
 ```
 
-Nothing is sent until you subscribe, and each subscription sends a request. That is how `HttpClient` works too.
+Nothing is sent until you subscribe, and each subscription sends a request, as with `HttpClient`. To share one response, add `.pipe(shareReplay(1))` and keep the returned observable.
 
 ## Do you need it?
 
@@ -35,8 +35,12 @@ Nothing is sent until you subscribe, and each subscription sends a request. That
 ## Install
 
 ```sh
-npm install angular2-rest
+npm install angular2-rest@next
 ```
+
+1.0.0 is a release candidate, so it needs the `next` tag. Without the tag you get the old 0.1.0, which does not work.
+
+You need Angular 21.2.19 or later.
 
 `experimentalDecorators` has to be on in `tsconfig.json`. New Angular projects have it on.
 
@@ -46,7 +50,7 @@ npm install angular2-rest
 | --- | --- |
 | `@BaseUrl('/api')` | Prefix for all URLs of the class |
 | `@GET(url)`, `@POST`, `@PUT`, `@PATCH`, `@DELETE` | Send the request. The optional second argument sets fixed headers: `@GET('todo', { headers: { 'X-Version': '2' } })` |
-| `@Path('id')` | Fills `{id}` with one encoded path segment. Throws for an empty value, `.` and `..` |
+| `@Path('id')` | Fills `{id}` with one encoded path segment. Throws for an empty value, `.` and `..`. It throws when you call the method, so `catchError` does not see it |
 | `@Query('sort')` | Adds a query value. `undefined` and `null` are left out; `0`, `false` and `''` are sent. An array repeats the key, a `Date` becomes ISO 8601, and other objects become JSON |
 | `@Header('X-Trace')` | Sets a header. `undefined` and `null` are left out |
 | `@Body` | Sends the value as `HttpClient` does: objects as JSON; text, `FormData` and `Blob` unchanged |
@@ -68,6 +72,7 @@ exists(id: number) {
 Override `getBaseUrl()` and leave out `@BaseUrl`:
 
 ```ts
+@Injectable({ providedIn: 'root' })
 export class TodoClient extends RestClient {
   private readonly config = inject(APP_CONFIG);
   protected override getBaseUrl() { return this.config.apiUrl; }
@@ -84,7 +89,8 @@ export const auth: HttpInterceptorFn = (req, next) => {
   return next(req.clone({ setHeaders: { Authorization: `Bearer ${inject(Session).token()}` } }));
 };
 
-provideHttpClient(withInterceptors([auth]));
+// in app.config.ts
+providers: [provideHttpClient(withInterceptors([auth]))]
 ```
 
 Interceptors can be asynchronous, for example to refresh a token first.
@@ -109,9 +115,9 @@ TestBed.inject(TodoClient).byId(1).subscribe();
 TestBed.inject(HttpTestingController).expectOne('/api/todo/1').flush({ id: 1 });
 ```
 
-## Coming from 0.1.0
+## Coming from 0.1.0 or a copy of the source
 
-Version 1.0.0 is a rewrite. Do not use 0.1.0: after the first call, it requests the same record again, whatever ID you pass, also for `PUT` and `DELETE`.
+Version 1.0.0 is a rewrite. Do not use 0.1.0 from npm: after the first call, it requests the same record again, whatever ID you pass, also for `PUT` and `DELETE`.
 
 | Before | Now |
 | --- | --- |
@@ -125,11 +131,14 @@ Version 1.0.0 is a rewrite. Do not use 0.1.0: after the first call, it requests 
 | `Observable<Response>` | `Observable<Todo>`, the parsed body |
 | `@HEAD` | `this.http.head(…)` |
 | Base URL and path joined as they are | Joined with exactly one slash |
+| `@Query` with an array or a `Date` was sent as JSON | An array repeats the key, a `Date` is sent as ISO 8601 |
+| `@Query` with `0`, `false` or `''` was dropped | It is sent |
+| `@Body` with text was sent in JSON quotes | The text is sent as it is |
 | Path values with several segments, or already encoded | One value is one encoded segment |
 
 ## Support
 
-Security fixes, and a check with each new Angular version. This ends when Angular or TypeScript drops `experimentalDecorators`, because the standard decorators cannot be used on parameters.
+Security fixes, and a check with each new major version of Angular. This ends when Angular or TypeScript drops `experimentalDecorators`, because the standard decorators cannot be used on parameters.
 
 ## License
 
