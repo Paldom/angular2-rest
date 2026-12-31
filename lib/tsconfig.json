@@ -8,7 +8,6 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "experimentalDecorators": true,
-    "importHelpers": true,
     "declaration": true,
     "types": []
   },

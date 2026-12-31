@@ -81,7 +81,7 @@ export class TodoClient extends RestClient {
 
 ## Authentication
 
-Use an Angular [interceptor](https://angular.dev/guide/http/interceptors). It sees every request of the app, so check the address before you add a token, and skip the sign-in request:
+Use an Angular [interceptor](https://angular.dev/guide/http/interceptors). It sees every request of the app, so check the address before you add a token, and skip the sign-in request. This example fits `@BaseUrl('/api')`; if your base URL is a full address, compare with that:
 
 ```ts
 export const auth: HttpInterceptorFn = (req, next) => {
