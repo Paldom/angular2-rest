@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "preserve",
+    "strict": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "declaration": true,
+    "types": []
+  },
+  "angularCompilerOptions": { "compilationMode": "partial" },
+  "files": ["rest-client.ts"]
+}

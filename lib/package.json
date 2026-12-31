@@ -1,0 +1,20 @@
+{
+  "name": "angular2-rest",
+  "version": "1.0.0-rc.1",
+  "description": "Typed REST clients for Angular, written with decorators on top of HttpClient.",
+  "keywords": ["angular", "rest", "http", "httpclient", "decorators", "client"],
+  "author": "Domonkos Pal <Paldom>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Paldom/angular2-rest.git"
+  },
+  "bugs": "https://github.com/Paldom/angular2-rest/issues",
+  "homepage": "https://github.com/Paldom/angular2-rest#readme",
+  "peerDependencies": {
+    "@angular/common": ">=21.2.19 <23",
+    "@angular/core": ">=21.2.19 <23",
+    "rxjs": "^7.4.0"
+  },
+  "sideEffects": false
+}
