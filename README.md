@@ -1,102 +1,136 @@
 # angular2-rest
-Angular2 HTTP client to consume RESTful services. Built on angular2/http with TypeScript.  
-**Note:** this solutions is not production ready, it's in a very basic alpha state. Any ideas or contributions are very welcomed :)
 
-## Installation
+Typed REST clients for Angular 21 and 22, written with decorators on top of `HttpClient`.
+
+```ts
+import { Injectable } from '@angular/core';
+import { BaseUrl, Body, DELETE, GET, Path, POST, PUT, Query, request, RestClient } from 'angular2-rest';
+import { Observable } from 'rxjs';
+
+@Injectable({ providedIn: 'root' })
+@BaseUrl('/api')
+export class TodoClient extends RestClient {
+  @GET('todo') list(@Query('sort') sort?: string): Observable<Todo[]> { return request(); }
+  @GET('todo/{id}') byId(@Path('id') id: number): Observable<Todo> { return request(); }
+  @POST('todo') create(@Body todo: Todo): Observable<Todo> { return request(); }
+  @PUT('todo/{id}') update(@Path('id') id: number, @Body todo: Todo): Observable<Todo> { return request(); }
+  @DELETE('todo/{id}') remove(@Path('id') id: number): Observable<void> { return request(); }
+}
+```
+
+```ts
+private readonly todos = inject(TodoClient);
+
+this.todos.byId(1).subscribe((todo) => console.log(todo));
+```
+
+Nothing is sent until you subscribe, and each subscription sends a request. That is how `HttpClient` works too.
+
+## Do you need it?
+
+- For a few calls, use [`HttpClient`](https://angular.dev/guide/http) directly. To load data into a signal, use [`httpResource`](https://angular.dev/guide/http/http-resource).
+- If your backend has an OpenAPI file, generate the client, for example with [ng-openapi-gen](https://github.com/cyclosproject/ng-openapi-gen).
+- This library is for hand-written clients with many endpoints.
+
+## Install
 
 ```sh
 npm install angular2-rest
 ```
 
-## Example
+`experimentalDecorators` has to be on in `tsconfig.json`. New Angular projects have it on.
+
+## Decorators
+
+| Decorator | What it does |
+| --- | --- |
+| `@BaseUrl('/api')` | Prefix for all URLs of the class |
+| `@GET(url)`, `@POST`, `@PUT`, `@PATCH`, `@DELETE` | Send the request. The optional second argument sets fixed headers: `@GET('todo', { headers: { 'X-Version': '2' } })` |
+| `@Path('id')` | Fills `{id}` with one encoded path segment. Throws for an empty value, `.` and `..` |
+| `@Query('sort')` | Adds a query value. `undefined` and `null` are left out; `0`, `false` and `''` are sent. An array repeats the key, a `Date` becomes ISO 8601, and other objects become JSON |
+| `@Header('X-Trace')` | Sets a header. `undefined` and `null` are left out |
+| `@Body` | Sends the value as `HttpClient` does: objects as JSON; text, `FormData` and `Blob` unchanged |
+
+`return request();` is a placeholder that keeps TypeScript happy. The decorator replaces the method, so code you write there never runs, and default parameter values have no effect.
+
+## Limits
+
+Responses are parsed as JSON, and you get the body only. For text, files, status codes, response headers or `HEAD`, use the inherited `http`:
 
 ```ts
-
-import {Request, Response} from 'angular2/http';
-import {RESTClient, GET, PUT, POST, DELETE, BaseUrl, Headers, DefaultHeaders, Path, Body, Query} from 'angular2-rest';
-
-import {Todo} from './models/Todo';
-import {SessionFactory} from './sessionFactory';
-
-@Injectable()
-@BaseUrl("http://localhost:3000/api/")
-@DefaultHeaders({
-    'Accept': 'application/json',
-    'Content-Type': 'application/json'
-})
-export class TodoRESTClient extends RESTClient {
-
-    protected requestInterceptor(req: Request) {
-        if (SessionFactory.getInstance().isAuthenticated) {
-            req.headers.append('jwt', SessionFactory.getInstance().credentials.jwt);
-        }
-    }
-    
-    protected requestInterceptor(req: Response) {
-        // do sg with responses
-    }
-
-    @GET("todo/")
-    public getTodos( @Query("sort") sort?: string): Observable { return null; };
-
-    @GET("todo/{id}")
-    public getTodoById( @Path("id") id: string): Observable { return null; };
-
-    @POST("todo")
-    public postTodo( @Body todo: Todo): Observable { return null; };
-
-    @PUT("todo/{id}")
-    public putTodoById( @Path("id") id: string, @Body todo: Todo): Observable { return null; };
-
-    @DELETE("todo/{id}")
-    public deleteTodoById( @Path("id") id: string): Observable { return null; };
-
+exists(id: number) {
+  return this.http.head(`/api/todo/${id}`, { observe: 'response' });
 }
 ```
 
-### Using it in your component
+## Base URL from configuration
 
+Override `getBaseUrl()` and leave out `@BaseUrl`:
 
-``` ts
-@Component({
-  selector: 'to-do',
-  viewProviders: [TodoRESTClient],
-})
-@View({
-  templateUrl: 'components/to-do-template.html',
-})
-export class ToDoCmp {
-
-  constructor(todoRESTClient: TodoRESTClient) {
-  }
-  
-  //Use todoRESTClient   
+```ts
+export class TodoClient extends RestClient {
+  private readonly config = inject(APP_CONFIG);
+  protected override getBaseUrl() { return this.config.apiUrl; }
 }
 ```
-## API Docs
 
-### RESTClient
-#### Methods:
-- `getBaseUrl(): string`: returns the base url of RESTClient
-- `getDefaultHeaders(): Object`: returns the default headers of RESTClient in a key-value pair
+## Authentication
 
-### Class decorators:
-- `@BaseUrl(url: string)`
-- `@DefaultHeaders(headers: Object)`
+Use an Angular [interceptor](https://angular.dev/guide/http/interceptors). It sees every request of the app, so check the address before you add a token, and skip the sign-in request:
 
-### Method decorators:
-- `@GET(url: String)`
-- `@POST(url: String)`
-- `@PUT(url: String)`
-- `@DELETE(url: String)`
-- `@Headers(headers: Object)`
+```ts
+export const auth: HttpInterceptorFn = (req, next) => {
+  if (!req.url.startsWith('/api/') || req.url === '/api/login') return next(req);
+  return next(req.clone({ setHeaders: { Authorization: `Bearer ${inject(Session).token()}` } }));
+};
 
-### Parameter decorators:
-- `@Path(key: string)`
-- `@Query(key: string)`
-- `@Header(key: string)`
-- `@Body`
+provideHttpClient(withInterceptors([auth]));
+```
 
-# License
+Interceptors can be asynchronous, for example to refresh a token first.
+
+## Errors, timeouts and mapping
+
+Use RxJS operators on the returned observable:
+
+```ts
+this.todos.byId(1).pipe(
+  timeout(5000),
+  map((todo) => todo.title),
+  catchError(() => of('Not available')),
+);
+```
+
+## Testing
+
+```ts
+TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+TestBed.inject(TodoClient).byId(1).subscribe();
+TestBed.inject(HttpTestingController).expectOne('/api/todo/1').flush({ id: 1 });
+```
+
+## Coming from 0.1.0
+
+Version 1.0.0 is a rewrite. Do not use 0.1.0: after the first call, it requests the same record again, whatever ID you pass, also for `PUT` and `DELETE`.
+
+| Before | Now |
+| --- | --- |
+| Constructor with `super(http)` | Not needed |
+| `RESTClient` | `RestClient` |
+| `return null;` | `return request();` |
+| `@DefaultHeaders`, `requestInterceptor` | An interceptor that checks the address |
+| `responseInterceptor` | An interceptor, or `.pipe()` where you call the method |
+| `@Headers({…})` | `@GET('todo', { headers: {…} })` |
+| `@Produces(MediaType.JSON)` | Remove it |
+| `Observable<Response>` | `Observable<Todo>`, the parsed body |
+| `@HEAD` | `this.http.head(…)` |
+| Base URL and path joined as they are | Joined with exactly one slash |
+| Path values with several segments, or already encoded | One value is one encoded segment |
+
+## Support
+
+Security fixes, and a check with each new Angular version. This ends when Angular or TypeScript drops `experimentalDecorators`, because the standard decorators cannot be used on parameters.
+
+## License
 
 MIT
