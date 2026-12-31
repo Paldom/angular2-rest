@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "projects": {
+    "angular2-rest": {
+      "projectType": "library",
+      "root": "lib",
+      "sourceRoot": "lib",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:ng-packagr",
+          "options": { "tsConfig": "lib/tsconfig.json" }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": { "buildTarget": "angular2-rest:build", "tsConfig": "lib/tsconfig.spec.json", "watch": false }
+        }
+      }
+    }
+  }
+}

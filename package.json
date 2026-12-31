@@ -1,47 +1,22 @@
 {
-  "name": "angular2-rest",
-  "version": "0.1.0",
-  "description": "Angular2 HTTP client to consume RESTful services.",
-  "typings": "./angular2-rest.d.ts",
-  "main": "angular2-rest.js",
+  "name": "angular2-rest-workspace",
+  "private": true,
   "scripts": {
-    "test": "node_modules/.bin/gulp test",
-    "gulp": "node_modules/.bin/gulp"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/Paldom/angular2-rest.git"
-  },
-  "keywords": [
-    "angular2",
-    "angulario",
-    "http",
-    "rest",
-    "client"
-  ],
-  "author": "Domonkos Pal <Paldom>",
-  "license": "MIT",
-  "bugs": {
-    "url": "https://github.com/Paldom/angular2-rest/issues"
-  },
-  "homepage": "https://github.com/Paldom/angular2-rest#readme",
-  "dependencies": {
-    "angular2": "^2.0.0-beta.7",
-    "es6-promise": "^3.0.2",
-    "es6-shim": "^0.33.13",
-    "reflect-metadata": "^0.1.2",
-    "rxjs": "^5.0.0-beta.0",
-    "zone.js": "^0.5.10"
+    "build": "ng build && cp README.md CHANGELOG.md LICENSE dist/",
+    "test": "ng test"
   },
   "devDependencies": {
-    "gulp": "^3.9.0",
-    "gulp-jasmine": "^2.2.1",
-    "gulp-rename": "^1.2.2",
-    "gulp-sourcemaps": "^1.6.0",
-    "gulp-tsc": "^1.1.4",
-    "gulp-typedoc": "^1.2.1",
-    "gulp-typescript": "^2.10.0",
-    "gulp-uglify": "^1.5.1",
-    "object-merge": "^2.5.1"
+    "@angular/build": "^21.2.34",
+    "@angular/cli": "^21.2.34",
+    "@angular/common": "^21.2.28",
+    "@angular/compiler": "^21.2.28",
+    "@angular/compiler-cli": "^21.2.28",
+    "@angular/core": "^21.2.28",
+    "@angular/platform-browser": "^21.2.28",
+    "jsdom": "^28.0.0",
+    "ng-packagr": "^21.2.0",
+    "rxjs": "^7.8.0",
+    "typescript": "~5.9.2",
+    "vitest": "^4.0.8"
   }
 }

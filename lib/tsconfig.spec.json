@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["vitest/globals"],
+    "paths": { "angular2-rest": ["./rest-client.ts"] }
+  },
+  "files": [],
+  "include": ["*.spec.ts"]
+}
